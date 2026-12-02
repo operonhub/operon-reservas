@@ -117,7 +117,7 @@ export default async function CalendarioPage() {
       if (o.kind === "block") {
         return {
           ...base,
-          label: blockLabel(o.block_reason, base.source),
+          label: blockLabel(o.block_reason, base.source, base.nights),
           reservationId: null,
           code: null,
           status: null,

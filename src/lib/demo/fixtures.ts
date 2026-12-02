@@ -628,6 +628,8 @@ function query(rows: unknown[]) {
     if (operator === "in") {
       const values = raw.replace(/^\(|\)$/g, "").split(",")
       currentRows = currentRows.filter((row) => !values.includes(String(valueAt(row, column))))
+    } else if (operator === "is" && raw === null) {
+      currentRows = currentRows.filter((row) => valueAt(row, column) != null)
     }
     return builder
   }

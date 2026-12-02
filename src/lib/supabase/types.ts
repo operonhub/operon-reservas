@@ -1183,6 +1183,18 @@ export type Database = {
           unit_name: string
         }[]
       }
+      operon_imported_stays: {
+        Args: { p_org: string }
+        Returns: {
+          desde: string
+          en_duda: boolean
+          hasta: string
+          id: string
+          source: string
+          unit_id: string
+          unit_name: string
+        }[]
+      }
       operon_prepare_recovery: {
         Args: { p_org: string; p_user: string }
         Returns: string

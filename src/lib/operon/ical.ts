@@ -75,6 +75,22 @@ export type IcalAttentionRow = {
   reservation_code: string | null
 }
 
+/**
+ * Una estadía que llegó por el calendario de Booking/Airbnb (0048): la
+ * plataforma solo comparte las fechas, sin huésped ni montos.
+ */
+export type ImportedStayRow = {
+  id: string
+  unit_id: string
+  unit_name: string
+  source: "airbnb" | "booking"
+  desde: string
+  /** Día de salida, igual que check_out. */
+  hasta: string
+  /** La plataforma dejó de informarla y sigue bloqueada por las dudas. */
+  en_duda: boolean
+}
+
 /** Una posible sobreventa es siempre un problema; una fecha en duda, no: está bloqueada. */
 export const isIcalConflict = (row: Pick<IcalAttentionRow, "kind">) => row.kind === "conflict"
 

@@ -4,6 +4,9 @@ import { NewReservationDialog } from "@/components/reservations/new-reservation-
 import { FilterBar } from "@/components/reservations/filter-bar"
 import { ReservationsBoard, type ReservationRow } from "@/components/reservations/reservations-board"
 import { ReservationHistoryDialog } from "@/components/reservations/reservation-history"
+import { ImportedStays, type ImportedStay } from "@/components/reservations/imported-stays"
+import { asCalendarSource } from "@/lib/calendar-sources"
+import { parseRange } from "@/lib/zone-month/your-property"
 import { canDeleteReservations, canSetSpecialPrice } from "@/lib/roles"
 import { deleteBlocker } from "@/lib/reservation-rules"
 import { OperonArc } from "@/components/brand/operon-arc"
@@ -50,7 +53,11 @@ export default async function ReservasPage({
       query = query.gte("check_in", today).not("status", "in", "(cancelled,expired)")
   }
 
-  const [{ data: reservations }, { data: units }] = await Promise.all([
+  // Lo que llega por el calendario de Booking/Airbnb no es una fila de
+  // reservations: se lista aparte en los filtros que miran hacia adelante.
+  const showImported = f === "proximas" || f === "confirmadas" || f === "todas"
+
+  const [{ data: reservations }, { data: units }, { data: importedOcc }] = await Promise.all([
     query.order("check_in", { ascending: true }).limit(200),
     supabase
       .from("units")
@@ -58,7 +65,29 @@ export default async function ReservasPage({
       .eq("organization_id", ctx.organizationId)
       .eq("is_active", true)
       .order("position"),
+    showImported
+      ? supabase
+          .from("unit_occupancy")
+          .select("id, during, external_source, units(name)")
+          .eq("organization_id", ctx.organizationId)
+          .eq("kind", "block")
+          .not("external_source", "is", null)
+          .overlaps("during", `[${today},2100-01-01)`)
+          .limit(200)
+      : Promise.resolve({ data: null }),
   ])
+
+  const imported: ImportedStay[] = (importedOcc ?? [])
+    .map((o): ImportedStay | null => {
+      const range = parseRange(String(o.during))
+      const source = asCalendarSource(o.external_source)
+      if (!range || !source || range.end <= today) return null
+      const uRaw = o.units as { name: string } | { name: string }[] | null
+      const unit = Array.isArray(uRaw) ? uRaw[0] : uRaw
+      return { id: o.id, unitName: unit?.name ?? "—", source, start: range.start, end: range.end }
+    })
+    .filter((r): r is ImportedStay => r !== null)
+    .sort((a, b) => a.start.localeCompare(b.start) || a.unitName.localeCompare(b.unitName))
 
   type Guest = {
     id: string
@@ -154,6 +183,8 @@ export default async function ReservasPage({
         canDelete={canDelete}
         canSetPrice={canSetPrice}
       />
+
+      <ImportedStays rows={imported} />
     </div>
   )
 }

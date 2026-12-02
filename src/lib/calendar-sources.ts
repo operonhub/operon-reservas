@@ -11,9 +11,28 @@ export function asCalendarSource(value: unknown): CalendarSource | null {
   return value === "airbnb" || value === "booking" ? value : null
 }
 
+/**
+ * El link de iCal no distingue una reserva de un cierre: Booking manda igual
+ * "todavía no abrí esa temporada" (meses enteros). Más de esto no es una
+ * estadía real y no se puede llamar "reserva".
+ */
+export const MAX_IMPORTED_STAY_NIGHTS = 30
+
+/** Cómo se llama lo que llegó de una plataforma: reserva, o fechas cerradas si es muy largo. */
+export function importedLabel(source: CalendarSource, nights?: number): string {
+  const name = CALENDAR_SOURCE_NAMES[source]
+  return nights !== undefined && nights > MAX_IMPORTED_STAY_NIGHTS
+    ? `Fechas cerradas en ${name}`
+    : `Reserva en ${name}`
+}
+
 /** Cómo se llama en el calendario un bloqueo: su motivo, o de dónde viene, o "Bloqueo". */
-export function blockLabel(reason: string | null | undefined, source: CalendarSource | null): string {
+export function blockLabel(
+  reason: string | null | undefined,
+  source: CalendarSource | null,
+  nights?: number
+): string {
   const text = reason?.trim()
   if (text) return text
-  return source ? `Reserva en ${CALENDAR_SOURCE_NAMES[source]}` : "Bloqueo"
+  return source ? importedLabel(source, nights) : "Bloqueo"
 }

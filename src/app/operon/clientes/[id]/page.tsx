@@ -13,6 +13,8 @@ import {
   type ClientDetail,
 } from "@/lib/operon/types"
 import { siteUrl } from "@/lib/site-url"
+import { importedLabel } from "@/lib/calendar-sources"
+import { nightsBetween } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 import { cn } from "@/lib/utils"
 import { MpBadge } from "../../badges"
@@ -25,7 +27,7 @@ import { buildSnippet } from "@/lib/operon/website"
 import type { ZoneOverview } from "@/lib/operon/zone"
 import {
   SOURCE_LABELS, STATE_LABELS, conflictWith, icalErrorLabel, isIcalConflict, isIcalProblem, missingFate,
-  type IcalAttentionRow, type IcalStatusRow,
+  type IcalAttentionRow, type IcalStatusRow, type ImportedStayRow,
 } from "@/lib/operon/ical"
 import { isZoneMonthEnabled } from "@/lib/zone-month/flag"
 import { ZONE_MONTH_LABEL } from "@/lib/zone-month/content"
@@ -61,13 +63,14 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
   if (!UUID.test(id)) notFound()
 
   const supabase = await createClient()
-  const [{ data, error }, { data: logData }, { data: zoneData }, { data: icalData }, { data: contact }, { data: attentionData }] = await Promise.all([
+  const [{ data, error }, { data: logData }, { data: zoneData }, { data: icalData }, { data: contact }, { data: attentionData }, { data: importedData }] = await Promise.all([
     supabase.rpc("operon_client_detail", { p_org: id }),
     supabase.rpc("operon_audit_log", { p_org: id, p_limit: 20 }),
     supabase.rpc("operon_zone_month_overview", { p_org: id }),
     supabase.rpc("operon_ical_overview", { p_org: id }),
     supabase.from("properties").select("whatsapp").eq("organization_id", id).order("created_at").limit(1).maybeSingle(),
     supabase.rpc("operon_ical_attention", { p_org: id }),
+    supabase.rpc("operon_imported_stays", { p_org: id }),
   ])
   if (error || !data) notFound()
 
@@ -76,6 +79,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
   const zoneOverview = ((zoneData ?? []) as unknown as ZoneOverview[])[0] ?? null
   const calendars = (icalData ?? []) as IcalStatusRow[]
   const attention = (attentionData ?? []) as IcalAttentionRow[]
+  const imported = (importedData ?? []) as ImportedStayRow[]
   const now = currentTime()
   const publicUrl = `${await siteUrl()}/reservar/${d.org.slug}`
   const owners = d.members.filter((m) => m.role === "owner").length
@@ -242,6 +246,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
               </table>
             </div>
           )}
+          <ImportedStays rows={imported} />
         </Section>
 
         <Section title="Salud">
@@ -361,6 +366,48 @@ function Figure({ label, value, text }: { label: string; value?: number; text?: 
     <div>
       <p className="label-mono text-muted-foreground">{label}</p>
       <p className="mt-1 font-heading text-2xl font-semibold tabular-nums">{text ?? value}</p>
+    </div>
+  )
+}
+
+/**
+ * Próximas estadías que llegaron por el calendario de Booking/Airbnb (0048).
+ * No son filas de reservations: la plataforma solo comparte las fechas.
+ */
+function ImportedStays({ rows }: { rows: ImportedStayRow[] }) {
+  if (rows.length === 0) return null
+  return (
+    <div className="mt-5 border-t pt-4">
+      <p className="label-mono text-muted-foreground">Próximas por Booking / Airbnb · {rows.length}</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Llegan solas por el calendario de cada plataforma. Solo traen las fechas: el nombre del huésped
+        está en Booking o Airbnb.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[560px] text-sm">
+          <thead className="text-left">
+            <tr>
+              {["Origen", "Unidad", "Estadía", "Estado"].map((h) => (
+                <th key={h} className="label-mono pb-2 font-normal text-muted-foreground">
+                  {h}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="border-t">
+                <td className="py-2">{importedLabel(r.source, nightsBetween(r.desde, r.hasta))}</td>
+                <td className="py-2 text-muted-foreground">{r.unit_name}</td>
+                <td className="py-2 font-mono text-xs tabular-nums whitespace-nowrap">
+                  {r.desde} → {r.hasta}
+                </td>
+                <td className="py-2 text-muted-foreground">{r.en_duda ? "En duda" : "Bloqueada"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
