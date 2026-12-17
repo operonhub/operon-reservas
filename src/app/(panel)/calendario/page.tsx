@@ -1,4 +1,5 @@
 import { requireContext } from "@/lib/auth"
+import { OverbookingNotice } from "@/components/panel/overbooking-notice"
 import { createClient } from "@/lib/supabase/server"
 import { AvailabilityCalendar } from "@/components/availability/availability-calendar"
 import {
@@ -156,13 +157,16 @@ export default async function CalendarioPage() {
   // Los KPIs se calculan en el cliente, por mes visible: dependen de hacia
   // dónde scrolleó el usuario, no del rango que se trajo de la base.
   return (
-    <AvailabilityCalendar
-      organizationName={ctx.organizationName}
-      units={units ?? []}
-      segments={segments}
-      rangeStart={start}
-      rangeDays={nightsBetween(start, end)}
-      currency={currency}
-    />
+    <>
+      <AvailabilityCalendar
+        organizationName={ctx.organizationName}
+        units={units ?? []}
+        segments={segments}
+        rangeStart={start}
+        rangeDays={nightsBetween(start, end)}
+        currency={currency}
+      />
+      <OverbookingNotice organizationId={ctx.organizationId} />
+    </>
   )
 }

@@ -91,6 +91,26 @@ export type ImportedStayRow = {
   en_duda: boolean
 }
 
+/**
+ * Una posible sobreventa, vista desde el panel del cliente (0049): con la
+ * reserva del panel, si la hay, para que pueda ir directo a resolverla.
+ */
+export type OrgConflictRow = {
+  id: number
+  unit_id: string
+  unit_name: string
+  source: "airbnb" | "booking"
+  desde: string
+  /** Día de salida, igual que check_out. */
+  hasta: string
+  other_kind: "reservation" | "airbnb" | "booking"
+  other_desde: string
+  other_hasta: string
+  reservation_id: string | null
+  reservation_code: string | null
+  since: string
+}
+
 /** Una posible sobreventa es siempre un problema; una fecha en duda, no: está bloqueada. */
 export const isIcalConflict = (row: Pick<IcalAttentionRow, "kind">) => row.kind === "conflict"
 

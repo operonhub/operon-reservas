@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/reservations/reservation-badges"
 import { NewReservationDialog } from "@/components/reservations/new-reservation-dialog"
 import { OperonArc } from "@/components/brand/operon-arc"
 import { GettingStartedCard } from "@/components/onboarding/getting-started-card"
+import { OverbookingNotice } from "@/components/panel/overbooking-notice"
 import { loadChecklist } from "@/lib/onboarding/load-checklist"
 import { canManageSettings, canSetSpecialPrice } from "@/lib/roles"
 import { publicReservationUrl } from "@/lib/site-url"
@@ -420,6 +421,8 @@ export default async function InicioPage() {
           />
         </section>
       </div>
+
+      <OverbookingNotice organizationId={ctx.organizationId} />
     </div>
   )
 }

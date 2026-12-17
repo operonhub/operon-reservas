@@ -1,4 +1,5 @@
 import { requireContext } from "@/lib/auth"
+import { OverbookingNotice } from "@/components/panel/overbooking-notice"
 import { createClient } from "@/lib/supabase/server"
 import { NewReservationDialog } from "@/components/reservations/new-reservation-dialog"
 import { FilterBar } from "@/components/reservations/filter-bar"
@@ -185,6 +186,7 @@ export default async function ReservasPage({
       />
 
       <ImportedStays rows={imported} />
+      <OverbookingNotice organizationId={ctx.organizationId} />
     </div>
   )
 }

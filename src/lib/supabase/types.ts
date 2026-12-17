@@ -1183,6 +1183,23 @@ export type Database = {
           unit_name: string
         }[]
       }
+      ical_conflicts_for_org: {
+        Args: { p_org: string }
+        Returns: {
+          desde: string
+          hasta: string
+          id: number
+          other_desde: string
+          other_hasta: string
+          other_kind: string
+          reservation_code: string | null
+          reservation_id: string | null
+          since: string
+          source: string
+          unit_id: string
+          unit_name: string
+        }[]
+      }
       operon_imported_stays: {
         Args: { p_org: string }
         Returns: {
